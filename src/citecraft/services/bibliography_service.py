@@ -104,11 +104,12 @@ class BibliographyService:
                     },
                 )
 
-        # Sort with fallback empty string to handle None references
+        # Break case-insensitive ties by exact citation before sorting references.
         rows.sort(
             key=lambda r: (
-                (r["Reference"] or "").lower(),
                 r["Citation"].lower(),
+                r["Citation"],
+                (r["Reference"] or "").lower(),
             ),
         )
 

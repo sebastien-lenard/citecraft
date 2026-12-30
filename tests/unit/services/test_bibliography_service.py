@@ -159,6 +159,41 @@ def test_export_to_csv_computes_statuses_and_sorts_correctly(
         assert rows[index]["Reference"] == expected["Reference"]
 
 
+@pytest.mark.parametrize("other_author", ["Smith", "iverson"])
+def test_export_to_csv_keeps_matches_for_each_citation_together(
+    tmp_path: Path,
+    test_config: AppConfig,
+    other_author: str,
+) -> None:
+    """Keep matches adjacent even when another reference sorts between them."""
+    citations = [
+        CitationMetadata(first_authors_txt=author, year_and_suffix="2000")
+        for author in (other_author, "Iverson")
+    ]
+    works = [
+        WorkMetadata(
+            input_first_authors_txt=author,
+            input_year_and_suffix="2000",
+            doi=f"10.1000/{title}",
+            reference=title,
+        )
+        for author, title in [
+            ("Iverson", "Zinc"),
+            (other_author, "Ice"),
+            ("Iverson", "Ash"),
+        ]
+    ]
+    output_csv = tmp_path / "output.csv"
+    BibliographyService(config=test_config).export_to_csv(citations, works, output_csv)
+
+    with output_csv.open(encoding="utf-8-sig") as f:
+        assert [(row["Citation"], row["Reference"]) for row in csv.DictReader(f)] == [
+            ("Iverson, 2000", "Ash"),
+            ("Iverson, 2000", "Zinc"),
+            (f"{other_author}, 2000", "Ice"),
+        ]
+
+
 def test_export_to_csv_emits_structured_logs_and_returns_valid_result(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
